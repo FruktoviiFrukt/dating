@@ -1,0 +1,16 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Подключение бота</title>
+<style>body{background:#bde1c7;color:#21494c;font:17px/1.5 system-ui;margin:0;padding:8vh 16px}main{max-width:420px;margin:auto;background:#fffdf1;padding:28px;border-radius:20px}input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;border:2px solid #21494c;border-radius:14px;margin:8px 0}button{background:#ffb36d;cursor:pointer;color:inherit;font-weight:bold}h1{font-size:26px}</style>
+<main><h1>✈ Подключение Telegram</h1><p>Введи пароль из переменной BOT_SETUP_SECRET в Vercel. Токен бота сюда вводить нельзя.</p>
+<form><label>Пароль подключения<input type="password" required minlength="24" autocomplete="off"></label><button>Подключить бота</button></form><p role="status"></p></main>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ const field=document.querySelector('input'),button=document.querySelector('button'),status=document.querySelector('[role=status]')
+ button.disabled=true;status.textContent='Подключаю…'
+ try{
+ const req=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:field.value})})
+ status.textContent=(await req.json()).message
+ }catch{status.textContent='Не удалось подключиться. Проверь публикацию сайта.'}
+ finally{button.disabled=false;field.value=''}
+}
+</script></html>

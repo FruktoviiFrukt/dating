@@ -43,7 +43,7 @@ page.querySelector('.choices').onchange=update;update()
 }
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 function calendar(){
-show('<h1>Когда увидимся?</h1><div class="row"><button class="arrow" aria-label="Предыдущий месяц" onclick="shiftMonth(-1)">‹</button><b id="title"></b><button class="arrow" aria-label="Следующий месяц" onclick="shiftMonth(1)">›</button></div><div class="grid"></div><label>Во сколько? <input type="time" value="'+time+'" oninput="time=this.value;validate()"></label><small>Место, дата и время отправятся мне в Telegram.</small><small id="error" role="alert"></small><button class="yes" onclick="send()">Договорились!</button><button class="back" onclick="places()">Назад</button>');draw()
+show('<h1>Когда увидимся?</h1><div class="row"><button class="arrow" aria-label="Предыдущий месяц" onclick="shiftMonth(-1)">‹</button><b id="title"></b><button class="arrow" aria-label="Следующий месяц" onclick="shiftMonth(1)">›</button></div><div class="grid"></div><label>Во сколько? <input type="time" value="'+time+'" oninput="time=this.value;validate()"></label><small>Место, дата и время придут в Telegram тому, кто создал приглашение.</small><small id="error" role="alert"></small><button class="yes" onclick="send()">Договорились!</button><button class="back" onclick="places()">Назад</button>');draw()
 }
 function shiftMonth(n){month.setMonth(month.getMonth()+n);day='';draw()}
 function draw(){
@@ -63,19 +63,28 @@ page.querySelector('.yes').disabled=!valid
 page.querySelector('#error').textContent=day&&!valid?'Выбери время в будущем':''
 return valid
 }
+const params=new URLSearchParams(location.search)
+const routing=params.has('invite')?{invite:params.getAll('invite').length===1?params.get('invite'):''}:{}
 async function send(){
 if(busy||!validate())return
 busy=true;page.inert=true;page.querySelector('.yes').textContent='Отправляю…'
 const plan=selected.map(i=>ideas[i]).join(', ')
 const summary=day.split('-').reverse().join('.')+' в '+time
 try{
-const r=await fetch('/api/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan,day,time,zone:Intl.DateTimeFormat().resolvedOptions().timeZone}),signal:AbortSignal.timeout(12500)})
+const r=await fetch('/api/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...routing,plan,day,time,zone:Intl.DateTimeFormat().resolvedOptions().timeZone}),signal:AbortSignal.timeout(12500)})
+if(r.status===422){
+ page.querySelector('#error').textContent='Ссылка повреждена или устарела. Попроси новое приглашение.'
+ page.querySelector('.yes').textContent='Ссылка недействительна'
+ page.querySelector('.yes').disabled=true
+ return
+}
 if(!r.ok||!(await r.json()).ok)throw Error()
 show(toys+'<h1>До встречи ♡</h1><p>'+plan+'<br><b>'+summary+'</b></p><small>Ответ отправлен в Telegram</small>')
 }catch{
-page.querySelector('#error').textContent='Не удалось подтвердить отправку. Попробуй ещё раз или пришли мне скриншот. '+plan+' · '+summary
+page.querySelector('#error').textContent='Не удалось подтвердить отправку. Попробуй ещё раз или свяжись с тем, кто тебя пригласил. '+plan+' · '+summary
 page.querySelector('.yes').textContent='Повторить'
 }finally{busy=false;page.inert=false}
 }
 home()
+
 
